@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#06111c" />
+  <title>AZTEC GEMS — Virtual Coin Simulation</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+</head>
+<body>
+  <div id="app-shell">
+    <div id="game-aspect-wrapper">
+      <div id="phaser-container"></div>
+
+      <!-- Top utility controls (Fullscreen, Sound, History, Top-Up) -->
+      <div id="top-utility-bar" aria-label="Kontrol Utilitas">
+        <button id="btn-topup" class="util-btn" title="Isi Ulang Koin Virtual (+100.000)">+100K</button>
+        <button id="btn-history" class="util-btn" title="Riwayat Permainan">RIWAYAT</button>
+        <button id="btn-sound" class="util-btn" title="Suara Aktif/Nonaktif">🔊</button>
+        <button id="btn-fullscreen" class="util-btn" title="Layar Penuh">⛶</button>
+      </div>
+
+      <!-- Bottom HUD matching reference composition -->
+      <div id="bottom-hud">
+        <div class="hud-left">
+          <button id="btn-menu" class="hud-icon-btn" title="Info & Paytable">☰</button>
+          <button id="btn-info" class="hud-icon-btn info-circle" title="Aturan Permainan">i</button>
+          <div class="balance-block">
+            <div class="balance-row">
+              <span class="hud-label">KREDIT</span>
+              <span id="hud-credit" class="hud-val-credit">100.000</span>
+            </div>
+            <div class="balance-row">
+              <span class="hud-label">TARUHAN</span>
+              <span id="hud-bet" class="hud-val-bet">2.000</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center-hint">
+          <span id="hint-banner">TAHAN SPASI UNTUK SPIN TURBO</span>
+          <span id="win-toast" class="win-toast"></span>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-bet-minus" class="bet-step-btn" title="Kurangi Taruhan">−</button>
+
+          <div class="spin-cluster">
+            <button id="btn-spin" class="spin-main-btn" title="Putar (Spasi)">
+              <svg viewBox="0 0 64 64" class="spin-arrows-svg" aria-hidden="true">
+                <path d="M32 10 A22 22 0 0 1 51.8 22.3 L56 19.5 L53.5 32.5 L41.5 27.2 L45.7 24.4 A15 15 0 0 0 32 17 Z" fill="currentColor"/>
+                <path d="M32 54 A22 22 0 0 1 12.2 41.7 L8 44.5 L10.5 31.5 L22.5 36.8 L18.3 39.6 A15 15 0 0 0 32 47 Z" fill="currentColor"/>
+              </svg>
+              <span id="spin-sub-badge" class="spin-sub-badge"></span>
+            </button>
+            <button id="btn-auto" class="auto-pill-btn" title="Main Otomatis">
+              <span class="auto-arrow">»</span>
+              <span id="auto-label">MAIN OTOMATIS</span>
+            </button>
+          </div>
+
+          <button id="btn-bet-plus" class="bet-step-btn" title="Tambah Taruhan">+</button>
+
+          <button id="btn-turbo" class="turbo-toggle-btn" title="Mode Turbo">
+            <span>TURBO</span>
+            <span id="turbo-indicator" class="turbo-dot">OFF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal: Riwayat Permainan -->
+      <div id="modal-history" class="modal-backdrop hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2>Riwayat Koin Virtual</h2>
+            <div class="modal-header-actions">
+              <button id="btn-clear-history" class="mini-danger-btn">Hapus</button>
+              <button class="modal-close-btn" data-close="modal-history">✕</button>
+            </div>
+          </div>
+          <p class="modal-note">Simulasi hiburan koin virtual saja — tanpa uang asli, deposit, atau penarikan.</p>
+          <div id="history-list" class="history-list"></div>
+        </div>
+      </div>
+
+      <!-- Modal: Info & Paytable -->
+      <div id="modal-info" class="modal-backdrop hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2>Aturan & Paytable Aztec Gems</h2>
+            <button class="modal-close-btn" data-close="modal-info">✕</button>
+          </div>
+          <div class="info-body">
+            <p><strong>Grid 3×3 & Tumble:</strong> Cocokkan 3 simbol identik pada salah satu dari 5 garis pembayaran (3 horizontal, 2 diagonal) atau klaster penuh. Kombinasi menang meledak dan memicu <em>Tumble/Cascade</em> baru selama masih ada kemenangan beruntun.</p>
+            <p><strong>Win Multiplier:</strong> Setiap putaran mengaktifkan baris multiplier di kolom kanan (misalnya <strong>2X, 3X, 5X, 8X, 10X, 15X</strong>). Pada setiap <em>Tumble</em> beruntun, multiplier naik/bergeser dan mengalikan hasil putaran!</p>
+            <div class="paytable-grid">
+              <div class="pay-item"><span class="gem-badge red">■</span> <strong>Permata Kotak Merah</strong> — Pengali tinggi (5× taruhan)</div>
+              <div class="pay-item"><span class="gem-badge purple">⬢</span> <strong>Kristal Ungu</strong> — Pengali menengah (3× taruhan)</div>
+              <div class="pay-item"><span class="gem-badge gold">▲</span> <strong>Segitiga Emas</strong> — Pengali reguler (2× taruhan)</div>
+            </div>
+            <p class="modal-note">Catatan: Seluruh saldo, taruhan, dan kemenangan menggunakan koin virtual simulasi.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal: Auto Spin Count Picker -->
+      <div id="modal-auto" class="modal-backdrop hidden">
+        <div class="modal-card compact-card">
+          <div class="modal-header">
+            <h2>Pilih Main Otomatis</h2>
+            <button class="modal-close-btn" data-close="modal-auto">✕</button>
+          </div>
+          <div class="auto-choices">
+            <button class="auto-pick-btn" data-count="10">10 Putaran</button>
+            <button class="auto-pick-btn" data-count="25">25 Putaran</button>
+            <button class="auto-pick-btn" data-count="50">50 Putaran</button>
+            <button class="auto-pick-btn" data-count="100">100 Putaran</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/coinSystem.js"></script>
+  <script src="js/soundEngine.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/slotEngine.js"></script>
+  <script src="js/gameScene.js"></script>
+  <script src="js/main.js"></script>
+  <!-- Letakkan sebelum tag </body> di setiap index.html milik game -->
+<script src="../balance-sync.js"></script>
+<!-- 1. Muat jembatan data utama terlebih dahulu -->
+  <script src="../balance-sync.js"></script>
+
+  <!-- 2. Muat sistem koin & mesin game Aztec Gems -->
+  <script src="js/coinSystem.js"></script>
+  <script src="js/soundEngine.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/slotEngine.js"></script>
+  <script src="js/gameScene.js"></script>
+  <script src="js/main.js"></script>
+
+  <!-- 3. Sinkronisasi UI HUD, Top-Up, Riwayat & Pengawasan Saldo -->
+  <script>
+    (function () {
+      const creditEl = document.getElementById('hud-credit');
+      const btnTopup = document.getElementById('btn-topup');
+      const historyListEl = document.getElementById('history-list');
+
+      // Perbarui angka KREDIT di HUD bawah
+      function syncCreditDisplay() {
+        if (!creditEl || !window.GameSync) return;
+        const saldo = GameSync.getBalance();
+        creditEl.textContent = Number(saldo).toLocaleString('id-ID');
+      }
+
+      // Sinkronkan isi Modal Riwayat dengan riwayat global
+      function syncHistoryModal() {
+        if (!historyListEl || !window.GameSync) return;
+        const data = GameSync.getData();
+        if (!data.history || data.history.length === 0) {
+          historyListEl.innerHTML = '<p style="opacity:0.7;text-align:center;padding:12px;">Belum ada riwayat putaran.</p>';
+          return;
+        }
+        historyListEl.innerHTML = data.history.map(item => `
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.1);font-size:13px;">
+            <span>[${item.time}] ${item.note}</span>
+            <strong style="color:${item.amount >= 0 ? '#4ade80' : '#f87171'};">
+              ${item.amount >= 0 ? '+' : ''}${Number(item.amount).toLocaleString('id-ID')}
+            </strong>
+          </div>
+        `).join('');
+      }
+
+      // Hubungkan tombol +100K di pojok kanan atas agar menambah saldo global
+      if (btnTopup) {
+        btnTopup.addEventListener('click', function (e) {
+          e.stopImmediatePropagation();
+          if (window.GameSync) {
+            GameSync.updateBalance(100000, 'Aztec Gems - Isi Ulang +100K');
+            syncCreditDisplay();
+            syncHistoryModal();
+          }
+        }, true);
+      }
+
+      // Hubungkan tombol RIWAYAT agar menampilkan data terbaru
+      const btnHistory = document.getElementById('btn-history');
+      if (btnHistory) {
+        btnHistory.addEventListener('click', syncHistoryModal);
+      }
+
+      // Fungsi helper global untuk dipanggil saat spin / menang / kembali
+      window.onPlayerSpin = function (betAmount) {
+        if (!window.GameSync) return true;
+        if (GameSync.getBalance() < betAmount) {
+          alert('Koin virtual tidak cukup!');
+          return false;
+        }
+        GameSync.updateBalance(-betAmount, 'Aztec Gems - Spin Bet');
+        syncCreditDisplay();
+        return true;
+      };
+
+      window.onPlayerWin = function (winAmount) {
+        if (!window.GameSync || winAmount <= 0) return;
+        GameSync.updateBalance(winAmount, 'Aztec Gems - Spin Win');
+        syncCreditDisplay();
+      };
+
+      window.backToLobby = function () {
+        window.location.href = '../index.html';
+      };
+
+      // Jalankan sinkronisasi awal & dengarkan perubahan dari Admin/Lobby
+      window.addEventListener('DOMContentLoaded', () => {
+        syncCreditDisplay();
+        syncHistoryModal();
+      });
+      window.addEventListener('balanceUpdated', () => {
+        syncCreditDisplay();
+        syncHistoryModal();
+      });
+
+      // Jaga-jaga jika main.js menimpa teks #hud-credit dengan variabel internalnya
+      if (creditEl) {
+        const observer = new MutationObserver(() => {
+          if (!window.GameSync) return;
+          const expected = Number(GameSync.getBalance()).toLocaleString('id-ID');
+          if (creditEl.textContent !== expected) {
+            creditEl.textContent = expected;
+          }
+        });
+        observer.observe(creditEl, { childList: true, characterData: true, subtree: true });
+      }
+    })();
+  </script>
+<script src="../balance-sync.js"></script>
+  <script src="js/coinSystem.js"></script>
+  <script src="js/soundEngine.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/slotEngine.js"></script>
+  <script src="js/gameScene.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    function backToLobby() {
+      window.location.href = '../index.html';
+    }
+  </script>
+</body>
+</html>
